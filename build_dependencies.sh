@@ -20,8 +20,8 @@
 set -x
 set -e
 ##############################
-THUNDER_TOOLS_COMMIT_SHA="d5dd83c7c19c49c7f25c558c126500bd2d64f7a4"
-THUNDER_COMMIT_SHA="2c0fcc5529e7da734be558ca6efa05d934dcce31"
+THUNDER_TOOLS_COMMIT_SHA="062634ddc942ca663fe50029d00978f513213ac7"
+THUNDER_COMMIT_SHA="9083e68989331a09a9228fc657269a237c9f0d33"
 GITHUB_WORKSPACE="${PWD}"
 ls -la ${GITHUB_WORKSPACE}
 cd ${GITHUB_WORKSPACE}
@@ -81,6 +81,25 @@ cmake -G Ninja -S ThunderTools -B build/ThunderTools \
 
 cmake --build build/ThunderTools --target install
 
+# Build opentelemetry-cpp (required by the Thunder OpenTelemetry extension)
+echo "======================================================================================"
+echo "building opentelemetry-cpp"
+git clone --branch v1.23.0 --depth 1 https://github.com/open-telemetry/opentelemetry-cpp.git
+
+cmake -G Ninja -S opentelemetry-cpp -B build/opentelemetry-cpp \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/install/usr" \
+    -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+    -DBUILD_SHARED_LIBS=ON \
+    -DBUILD_TESTING=OFF \
+    -DWITH_BENCHMARK=OFF \
+    -DWITH_EXAMPLES=OFF \
+    -DWITH_OTLP_HTTP=ON \
+    -DWITH_OTLP_GRPC=OFF \
+    -DWITH_ABSEIL=OFF
+
+cmake --build build/opentelemetry-cpp --target install
+
 
 ############################
 # Build Thunder
@@ -90,7 +109,14 @@ echo "buliding thunder"
 cd Thunder
 cd -
 
+# Thunder's OpenTelemetry extension links CURL::libcurl without finding it
+echo 'find_package(CURL REQUIRED)' > "$GITHUB_WORKSPACE/thunder_find_curl.cmake"
+
 cmake -G Ninja -S Thunder -B build/Thunder \
+    -DWPEFRAMEWORK_OPENTELEMETRY=ON \
+    -DW3C_TRACE_CONTEXT_ENABLED=ON \
+    -DCMAKE_PROJECT_INCLUDE="$GITHUB_WORKSPACE/thunder_find_curl.cmake" \
+    -DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/install/usr" \
     -DMESSAGING=ON \
     -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/install/usr" \
     -DCMAKE_MODULE_PATH="$GITHUB_WORKSPACE/install/tools/cmake" \
@@ -137,6 +163,7 @@ cd $GITHUB_WORKSPACE
 echo "======================================================================================"
 echo "building entservices-helpers"
 cmake -G Ninja -S ../entservices-helpers -B build/entservices-helpers \
+    -DENABLE_OPENTELEMETRY=ON \
     -DEXCEPTIONS_ENABLE=ON \
     -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/install/usr" \
     -DCMAKE_MODULE_PATH="$GITHUB_WORKSPACE/install/tools/cmake" \
