@@ -365,7 +365,7 @@ curl -d '{"jsonrpc":"2.0","id":"3","params": {"url":"http://10.0.0.233/cgi-bin/u
 - Plugin API version 1.0.0 (`API_VERSION_NUMBER_MAJOR/MINOR/PATCH`), JSON-RPC version `1` (`org.rdk.ScreenCapture.1.<method>`); the published API doc lists the module as version 1.0.0 of `IScreenCapture.h`.
 - `USE_THUNDER_R4` selects the proxy construction used for event jobs.
 - A build requires an `entservices-apis` revision whose `IScreenCapture.h` declares `PutScreenshot` (see Known Limitations).
-- Compatibility: `putScreenshot` is an additive method and is not in the published API doc, so clients written against the documented API (`sendScreenshot`, `uploadScreenCapture`, `uploadComplete`) are not affected. No other backward or forward compatibility guarantee is documented.
+- Compatibility: `putScreenshot` is an additive method documented in the published API. It is declared by the `main` and `develop` versions of `entservices-apis`. No other backward or forward compatibility guarantees are documented.
 - Legacy and migration: the legacy API doc (`entservices-apis/docs/apis_legacy/ScreenCapturePlugin.md`) describes the earlier plugin. No migration path or deprecation plan is defined in this repository.
 
 ## Conformance Testing & Validation
